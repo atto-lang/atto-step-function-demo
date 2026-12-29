@@ -3,7 +3,7 @@
 Status snapshot: 2026-10-29. This is an evidence checklist, not a passing test report.
 
 ## Scope
-Nine native workflow programs.
+Fourteen native workflow programs on integration PR #11 (nine in the earlier main baseline).
 
 ## Tests required before promotion
 Run ci/audit-source.sh and ci/verify-native.sh with pinned genuine compiler and stdout oracles. No host-only substitution.

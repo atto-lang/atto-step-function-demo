@@ -52,6 +52,7 @@ jobs:
           manifest_count="$(awk -F '|' '$1 ~ /^workflows\/[a-z0-9-]+[.]ores$/ { n++ } END {print n+0}' ci/native-cases.txt)"
           test "$count" -gt 0
           test "$count" -eq "$manifest_count"
+          test "$count" -eq 14
       - name: Explicit source-only verdict
         run: |
           echo 'SOURCE_ONLY: exact tracked native guest/manifest inventory verified'

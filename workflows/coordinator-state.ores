@@ -1,33 +1,44 @@
 // In-memory native Oreslang Workflow actor: strict single-run state transitions.
 // Fixed string labels are test data, NOT authenticated tenant/run identities.
+// All instance-owned data lives in the single sealed actor state schema.
+// A transition is computed under one critical[write] state loan; no send/await,
+// output or actor teardown occurs inside the critical section.
 // No durable store, source input parser, async external effect or real approval.
-define actor WorkflowCoordinator as
-  let String phase = "created";
+define isolated actor WorkflowCoordinator as
+  state {
+    phase: String = "created";
+  }
 
-  receive(ActorMail<String> mail): void {
-    // Out-of-order completion must never advance created -> completed.
-    if mail.value == "tenant-a:run-1:complete"; do
-      if self.phase == "running"; do
-        self.phase = "completed";
-        self.send("completed");
-        self.end();
-        return;
+  receive(ActorMail<String> mail): void with state.read, state.write {
+    // Exclusive, synchronous, compiler-checked critical[write] loan.
+    // The void callback captures only this detached scalar response.
+    // Sending, suspension and actor termination occur after loan revocation.
+    val command = mail.value;
+    let mut String outcome = "rejected";
+    self.handle_state(critical[write] |s| -> {
+      if command == "tenant-a:run-1:complete"; do
+        if s.phase == "running"; do
+          s.phase = "completed";
+          outcome = "completed";
+        else
+          outcome = "out-of-order";
+        fi
+      else
+        if command == "tenant-a:run-1:start"; do
+          if s.phase == "created"; do
+            s.phase = "running";
+            outcome = "started";
+          else
+            outcome = "duplicate-start";
+          fi
+        fi
       fi
-      self.send("out-of-order");
-      return;
-    fi
+    });
 
-    if mail.value == "tenant-a:run-1:start"; do
-      if self.phase == "created"; do
-        self.phase = "running";
-        self.send("started");
-        return;
-      fi
-      self.send("duplicate-start");
-      return;
+    self.send(outcome);
+    if outcome == "completed"; do
+      self.end();
     fi
-
-    self.send("rejected");
     return;
   }
 end
@@ -35,7 +46,6 @@ end
 pub async routine main(): void {
   val coordinator = await spawn WorkflowCoordinator();
 
-  // A completion before start is rejected without mutating workflow phase.
   coordinator.send("tenant-a:run-1:complete");
   val out_of_order = (await coordinator.outputs.next()).value.unwrap();
   if out_of_order.value != "out-of-order"; do
@@ -43,7 +53,6 @@ pub async routine main(): void {
     return;
   fi
 
-  // A foreign run message cannot advance this fixed fixture.
   coordinator.send("tenant-b:run-1:start");
   val foreign = (await coordinator.outputs.next()).value.unwrap();
   if foreign.value != "rejected"; do

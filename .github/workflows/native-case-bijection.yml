@@ -1,3 +1,4 @@
+# Source-only native manifest bijection; no compiler or guest execution.
 name: Native workflow manifest bijection
 on:
   pull_request:
@@ -13,39 +14,24 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Require one manifest oracle for every native workflow
+      - name: Verify exact tree and bijective native cases
         shell: bash
+        env:
+          EXPECTED_DEMO_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-
-          manifest = Path("ci/native-cases.txt")
-          rows = []
-          for raw in manifest.read_text().splitlines():
-              line = raw.strip()
-              if not line or line.startswith("#"):
-                  continue
-              if line.count("|") != 1:
-                  raise SystemExit(f"invalid case row: {raw!r}")
-              path, expected = line.split("|", 1)
-              p = Path(path)
-              if p.is_absolute() or ".." in p.parts or p.parent != Path("workflows") or p.suffix != ".ores":
-                  raise SystemExit(f"unsafe native case path: {path}")
-              if not expected or "\n" in expected or "\r" in expected:
-                  raise SystemExit(f"invalid stdout oracle for {path}")
-              rows.append((path, expected))
-          if len(rows) != 9:
-              raise SystemExit(f"expected 9 manifest cases, got {len(rows)}")
-          paths = [p for p, _ in rows]
-          outputs = [o for _, o in rows]
-          if len(set(paths)) != len(paths):
-              raise SystemExit("duplicate native case path")
-          if len(set(outputs)) != len(outputs):
-              raise SystemExit("duplicate stdout oracle")
-          actual = sorted(str(p) for p in Path("workflows").glob("*.ores") if p.is_file() and not p.is_symlink())
-          if sorted(paths) != actual:
-              raise SystemExit(f"manifest/source mismatch: manifest={sorted(paths)} source={actual}")
-          print("NATIVE_CASE_BIJECTION_PASS cases=9")
-          print("Source/oracle inventory only; guest execution NOT_EXECUTED.")
-          PY
+          test "$(git rev-parse HEAD)" = "$EXPECTED_DEMO_SHA"
+          sh ci/check-native-manifest.sh
+          sh ci/test-native-manifest.sh
+          # The existing native checker proves one row per tracked guest,
+          # canonical paths, regular files/modes and exactly fourteen cases.
+          # Additionally prohibit distinct inputs sharing one stdout oracle.
+          awk -F '|' '
+            /^#/ || /^$/ { next }
+            NF != 2 || $2 !~ /^[a-z0-9:-]+$/ { bad=1; next }
+            seen[$2]++ { bad=1 }
+            { count++ }
+            END { if (bad || count != 14) exit 1 }
+          ' ci/native-cases.txt
+          echo 'NATIVE_CASE_BIJECTION_SOURCE_ONLY_PASS cases=14'
+          echo 'NOT_EXECUTED: no native Oreslang compiler or guest executed'

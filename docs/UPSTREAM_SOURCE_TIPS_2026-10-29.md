@@ -4,7 +4,7 @@ Repository: `ores-truffle-oreslang/oreslang-step-function-demo`. **Audit only; n
 
 ## Default-branch finding
 
-Nine workflow guest programs and a fail-closed native harness are present. The native execution workflow depends on separately provisioned ORESLANG_BIN and compiler SHA-256; this audit has not observed a successful exact-head compiler run.
+The earlier main baseline has nine workflow guest programs, while draft integration PR #11 contains fourteen native workflows and a fail-closed harness. The native execution workflow depends on separately provisioned ORESLANG_BIN and compiler SHA-256; this audit has not observed a successful exact-head compiler run.
 
 ## Source contracts and hardening priorities
 
