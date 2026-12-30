@@ -1,12 +1,14 @@
-# Oreslang Step Functions — native actor workflows
+# AttoLang Step Functions — native actor workflows
 
-**This repository's workflow implementation is written in Oreslang (.ores). There is no Node.js simulator, JavaScript step engine, npm package, or JavaScript actor-handler implementation.**
+**This repository's workflow implementation is written in AttoLang. There is no Node.js simulator, JavaScript step engine, npm package, or JavaScript actor-handler implementation.**
 
-Fourteen native Oreslang programs demonstrate sequential tasks, conditional routing, parallel actor fan-out/join, fixture-scoped agent memory, quarantine on invalid input, and preview-only review gates. All *execution* and *coordination* shown in these programs occurs in Oreslang. Non-Oreslang files are static graph diagrams, documentation, and a shell test runner.
+Fourteen native AttoLang programs demonstrate sequential tasks, conditional routing, parallel actor fan-out/join, fixture-scoped agent memory, quarantine on invalid input, and preview-only review gates. All *execution* and *coordination* shown in these programs occurs in AttoLang. Non-AttoLang files are static graph diagrams, documentation, and a shell test runner.
 
-## Execute native Oreslang
+Use `.atto` for new source files. The fourteen scenarios below retain their pinned `.ores` paths so the existing harness can run them unchanged.
 
-Use an Oreslang compiler/runtime that supports the native actor guest syntax. The Java/Graal reference backend provides a CLI entry point `dev.oreslang.launcher.OresMain`; its CLI takes a source file directly and supports `--check` for validation. The executable must be built/provisioned separately. **The compiler is not bundled in this repository.**
+## Execute native AttoLang
+
+Use an AttoLang compiler/runtime that supports the native actor guest syntax. The Java/Graal reference backend provides a CLI entry point `dev.oreslang.launcher.OresMain`; its CLI takes a source file directly and supports `--check` for validation. The executable must be built/provisioned separately. **The compiler is not bundled in this repository.**
 
 ```sh
 oreslang-compiler --check workflows/order-workflow.ores
@@ -18,9 +20,9 @@ ORESLANG_BIN=/absolute/path/to/oreslang-compiler sh ci/verify-native.sh
 
 Expected output for the complete order scenario: `order:complete`. The native-only verification script fails if the compiler is missing; it never falls back to Node.js, JavaScript or a host simulator.
 
-## Native Oreslang workflows
+## Native AttoLang workflows
 
-| Executable Oreslang source | Graph semantics | Expected result |
+| Executable AttoLang source | Graph semantics | Expected result |
 | --- | --- | --- |
 | [order-workflow.ores](workflows/order-workflow.ores) | Validate → branch → inventory/payment actors concurrently → explicit join | `order:complete` |
 | [order-rejected.ores](workflows/order-rejected.ores) | Reject bad input before spawning downstream actors | `order:rejected` |
@@ -56,8 +58,8 @@ The durable semantic target is [Durable Workflow Actors v0](https://github.com/o
 ## Architectural next steps
 
 1. Compile/run each `.ores` source at the exact demo SHA and record compiler SHA, exit code, expected output, and actual executed test steps.
-2. Implement a true **native Oreslang Workflow actor** with sealed state, explicit supervisor, versioned typed graph nodes, ownership/cancellation, bounded retries, and versioned messages.
-3. Add an Oreslang durable workflow library that checkpoints using backend-provided bounded storage primitives. A Java or C# platform adapter may implement primitive I/O, but may not implement workflow semantics.
+2. Implement a true **native AttoLang Workflow actor** with sealed state, explicit supervisor, versioned typed graph nodes, ownership/cancellation, bounded retries, and versioned messages.
+3. Add an AttoLang durable workflow library that checkpoints using backend-provided bounded storage primitives. A Java or C# platform adapter may implement primitive I/O, but may not implement workflow semantics.
 4. Extend the same native `.ores` fixture suite across LLVM, JVM/Graal, Wasm and .NET, withholding parity claims until actual guest code runs.
 
 The previous Node.js implementation was merged by [PR #1](https://github.com/ores-truffle-oreslang/oreslang-step-function-demo/pull/1). It has been removed from the executable demo in this corrective branch, not silently retained as a second workflow engine. Historical review records remain in Git history.
@@ -80,7 +82,7 @@ the pinned executable.
 On a GitHub Actions PR the checkout uses the actual PR head SHA rather than
 the synthetic PR merge ref. Repository variables `ORESLANG_BIN` and
 `ORESLANG_COMPILER_SHA256` are required by the native guest job. A normal
-hosted runner does **not** include a prebuilt Oreslang compiler. Provision the
+hosted runner does **not** include a prebuilt AttoLang compiler. Provision the
 binary through a separately authorized build/deployment workflow; do not
 mirror private source to another org or assume `GITHUB_TOKEN` can check out
 another private repository.
@@ -102,8 +104,8 @@ The native workflow demo now carries the 14-case native manifest, a sealed actor
 
 ### Strict compiler build-info gate
 
-The native runner now requires valid, single-document compiler JSON with `guest_execution` exactly the boolean `true` and nonempty string `build_mode`. It rejects duplicate keys, malformed JSON, or truthy-looking strings/numbers. `ci/test-build-info.sh` supplies 17 source-free negative cases (locally executed on a synthetic checkout, **not** an Oreslang guest test). A compiler's self-reported JSON, even with a pinned executable digest, is not independent build provenance.
+The native runner now requires valid, single-document compiler JSON with `guest_execution` exactly the boolean `true` and nonempty string `build_mode`. It rejects duplicate keys, malformed JSON, or truthy-looking strings/numbers. `ci/test-build-info.sh` supplies 17 source-free negative cases (locally executed on a synthetic checkout, **not** an AttoLang guest test). A compiler's self-reported JSON, even with a pinned executable digest, is not independent build provenance.
 
 ### Effect-receipt state machine (native-only fixture)
 
-`workflows/effect-receipt-ledger.ores` adds a 14th Oreslang guest scenario: one **isolated**, state-owned effect ledger actor with an exclusive `handle_state(critical[write] ...)` transition. It rejects foreign runs, duplicate preparation, cancellation of an unknown dispatched effect, replayed reconciliation, and out-of-order terminal actions. No actor message, I/O or suspension occurs in its critical callback. The receipt messages are synthetic strings, **not authenticated provider receipts**. See [Effect receipt acceptance contract](docs/EFFECT_RECEIPT_CONTRACT.md); durability and physical arena isolation remain unverified.
+`workflows/effect-receipt-ledger.ores` adds a 14th AttoLang guest scenario: one **isolated**, state-owned effect ledger actor with an exclusive `handle_state(critical[write] ...)` transition. It rejects foreign runs, duplicate preparation, cancellation of an unknown dispatched effect, replayed reconciliation, and out-of-order terminal actions. No actor message, I/O or suspension occurs in its critical callback. The receipt messages are synthetic strings, **not authenticated provider receipts**. See [Effect receipt acceptance contract](docs/EFFECT_RECEIPT_CONTRACT.md); durability and physical arena isolation remain unverified.
