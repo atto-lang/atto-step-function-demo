@@ -16,7 +16,7 @@ tmp="$(mktemp -d)" || die 'cannot allocate scratch'
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 chmod 700 "$tmp"
 : > "$tmp/observed"
-git ls-files -- 'workflows/*.ores' 'examples/oreslang/*.ores' > "$tmp/sources"
+git ls-files -- 'workflows/*.atto' 'workflows/*.ores' 'examples/oreslang/*.atto' 'examples/oreslang/*.ores' > "$tmp/sources"
 [ -s "$tmp/sources" ] || die 'empty source inventory'
 while IFS= read -r path; do
   [ -f "$path" ] && [ ! -L "$path" ] || die "missing/symlinked source: $path"

@@ -13,7 +13,7 @@ bad="$(git ls-files | grep -E '(^|/)(package(-lock)?\.json|[^/]+\.(mjs|cjs|js|js
 tracked="$(git ls-files)"
 while IFS= read -r path || [ -n "$path" ]; do
   case "$path" in
-    *.ores|*.md|*.json|*.sql|*.yml|*.yaml|*.toml|*.gitignore|.github/CODEOWNERS|ci/*.sh|ci/*.txt) ;;
+    *.atto|*.ores|*.md|*.json|*.sql|*.yml|*.yaml|*.toml|*.gitignore|.github/CODEOWNERS|ci/*.sh|ci/*.txt) ;;
     *) fail "unreviewed language or binary artifact: $path" ;;
   esac
 done <<EOF
@@ -37,20 +37,20 @@ for f in examples/oreslang/workflow-generation-fence.ores ci/verify-native-seman
   git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 ||
     fail "required native source is not tracked: $f"
 done
-[ "$(git ls-files 'workflows/*.ores' | wc -l | tr -d ' ')" -eq 14 ] ||
+[ "$(git ls-files 'workflows/*.atto' 'workflows/*.ores' | wc -l | tr -d ' ')" -eq 14 ] ||
   fail "unreviewed extra/missing native workflow source"
-if git grep -nE 'node:|require\(|eval\(|child_process|npm (run|test)|\.mjs' -- 'workflows/*.ores'; then
+if git grep -nE 'node:|require\(|eval\(|child_process|npm (run|test)|\.mjs' -- 'workflows/*.atto' 'workflows/*.ores'; then
   fail "host JavaScript runtime invoked by native guest"
 fi
 if git grep -nE '(^|[[:space:]])(python|pip|uv|pytest)([[:space:]]|$)' -- 'ci/*.sh'; then
   fail "Python tooling forbidden"
 fi
-# Validate exact guest manifest and all 13 canonical paths; source-only.
+# Validate exact guest manifest and all 14 canonical paths; source-only.
 sh ci/check-native-manifest.sh || fail 'native manifest verification'
 # Mutation probes must reject invalid native guest manifests.
 sh ci/test-native-manifest.sh || fail 'native manifest negative probes'
 # Every actor is examined for illegal ordinary instance fields or direct state.
-git ls-files 'workflows/*.ores' 'examples/oreslang/*.ores' |
+git ls-files 'workflows/*.atto' 'workflows/*.ores' 'examples/oreslang/*.atto' 'examples/oreslang/*.ores' |
   while IFS= read -r source; do
     sh ci/audit-actor-state.sh "$source" || fail "actor-state policy: $source"
   done

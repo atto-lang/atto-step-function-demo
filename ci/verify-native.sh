@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs real .ores guests only: never replaces native execution with an interpreter shim.
+# Runs real .atto and .ores guests only: never replaces native execution with an interpreter shim.
 set -eu
 export LC_ALL=C
 cd "$(dirname "$0")/.."
@@ -131,7 +131,7 @@ count=0
 while IFS='|' read -r file expected || [ -n "$file" ]; do
   case "$file" in
     '' | \#*) continue ;;
-    workflows/*.ores) ;;
+    workflows/*.atto|workflows/*.ores) ;;
     *) die "INVALID_CASE_PATH: $file" ;;
   esac
   case "$file" in
@@ -187,7 +187,7 @@ while IFS='|' read -r file expected || [ -n "$file" ]; do
   printf 'NATIVE_CASE_PASS %s source_blob=%s\n' "$file" "$committed_blob"
 done < ci/native-cases.txt
 
-total="$(git ls-files 'workflows/*.ores' | wc -l | tr -d ' ')"
+total="$(git ls-files 'workflows/*.atto' 'workflows/*.ores' | wc -l | tr -d ' ')"
 [ "$count" -eq "$total" ] && [ "$count" -eq 14 ] ||
   die "NATIVE_CASE_COVERAGE_MISMATCH: checked $count, tracked $total, expected 14"
 # A separately scoped experimental Oreslang state-fencing guest must compile

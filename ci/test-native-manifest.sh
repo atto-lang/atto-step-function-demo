@@ -13,14 +13,15 @@ sed -n 's#^\(workflows/[^|]*\)|.*#\1#p' ci/native-cases.txt |
 while IFS= read -r path; do
   # Validate BEFORE touching the sandbox filesystem, including when the
   # committed manifest itself is malicious or mistakenly edited.
-  case "$path" in workflows/*.ores) ;; *) die "unsafe input fixture path" ;; esac
+  case "$path" in workflows/*.atto|workflows/*.ores) ;; *) die "unsafe input fixture path" ;; esac
   leaf="${path#workflows/}"
-  stem="${leaf%.ores}"
+  stem="${leaf%.*}"
+  suffix="${leaf##*.}"
   case "$stem" in '' | -* | *[!a-z0-9-]* )
     die "unsafe input fixture name" ;;
   esac
   case "$leaf" in */*) die "unsafe nested input fixture" ;; esac
-  [ "$path" = "workflows/$stem.ores" ] ||
+  [ "$path" = "workflows/$stem.$suffix" ] ||
     die "unsafe input fixture suffix"
   printf 'synthetic source-only fixture\n' > "$scratch/$path"
 done
@@ -49,6 +50,16 @@ reject_case() {
   fi
   printf 'NATIVE_GATE_NEGATIVE_PASS %s\n' "$label"
 }
+
+# This sandbox has synthetic guests only. Exercise a mixed manifest while
+# keeping the checked-in fourteen pinned inputs byte-for-byte unchanged.
+mv "$scratch/workflows/order-workflow.ores" "$scratch/workflows/order-workflow.atto"
+sed 's#order-workflow[.]ores|#order-workflow.atto|#' "$scratch/ci/native-cases.txt" > "$scratch/ci/modified"
+mv "$scratch/ci/modified" "$scratch/ci/native-cases.txt"
+commit_case
+(cd "$scratch" && sh ci/check-native-manifest.sh >/dev/null) || die "mixed manifest rejected"
+printf 'synthetic fixture\n' > "$scratch/workflows/extra.atto"
+commit_case; reject_case unlisted-atto; reset_case
 
 # The compiler gate must refuse source-only approval when no trusted compiler
 # executable and SHA-256 have been provisioned.
@@ -119,4 +130,4 @@ reject_case hidden-dirty-guest
 git -C "$scratch" update-index --no-skip-worktree -- workflows/order-saga-success.ores
 reset_case
 
-printf 'NATIVE_GATE_SOURCE_ONLY_SELFTEST_PASS negative_cases=12\n'
+printf 'NATIVE_GATE_SOURCE_ONLY_SELFTEST_PASS negative_cases=13\n'
