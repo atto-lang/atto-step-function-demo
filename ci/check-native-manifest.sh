@@ -35,14 +35,15 @@ while IFS= read -r row || [ -n "$row" ]; do
   case "$expected" in '' | *'|'* | *[!a-z0-9:-]*)
     die "invalid output contract for $path" ;;
   esac
-  case "$path" in workflows/*.ores) ;; *) die "wrong workflow prefix" ;; esac
+  case "$path" in workflows/*.atto|workflows/*.ores) ;; *) die "wrong workflow prefix" ;; esac
   leaf="${path#workflows/}"
-  stem="${leaf%.ores}"
+  stem="${leaf%.*}"
+  suffix="${leaf##*.}"
   case "$stem" in '' | -* | *[!a-z0-9-]*)
     die "noncanonical workflow name: $path" ;;
   esac
   case "$leaf" in */*) die "nested or traversal path: $path" ;; esac
-  [ "$path" = "workflows/$stem.ores" ] || die "noncanonical suffix"
+  [ "$path" = "workflows/$stem.$suffix" ] || die "noncanonical suffix"
   [ -f "$path" ] && [ ! -L "$path" ] || die "missing/symlinked guest: $path"
   git ls-files --error-unmatch -- "$path" >/dev/null 2>&1 ||
     die "untracked guest: $path"
@@ -66,7 +67,7 @@ while IFS= read -r row || [ -n "$row" ]; do
   [ "$count" -le 14 ] || die "more than 14 cases"
 done < ci/native-cases.txt
 [ "$count" -eq 14 ] || die "expected 14 cases, got $count"
-git ls-files 'workflows/*.ores' | sort > "$temp/tracked"
+git ls-files 'workflows/*.atto' 'workflows/*.ores' | sort > "$temp/tracked"
 sort "$temp/seen" > "$temp/manifest"
 cmp -s "$temp/tracked" "$temp/manifest" || die "manifest/guest inventory mismatch"
 printf 'NATIVE_MANIFEST_SOURCE_ONLY_PASS cases=%s\n' "$count"

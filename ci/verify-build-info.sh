@@ -24,7 +24,11 @@ jq -e --stream -s '
 jq -e -s '
   length == 1 and
   (.[0] | type == "object" and
-   .guest_execution == true and
+   # Older compilers report a boolean. Java reports the concrete runtime
+   # policy. Accept only the mode pairs emitted by NativeBuildMode.
+   (.guest_execution == true or
+    (.build_mode == "aot" and .guest_execution == "interpreter-no-jit") or
+    ((.build_mode == "hybrid" or .build_mode == "jvm") and .guest_execution == "runtime-selected")) and
    (.build_mode | type == "string" and length > 0 and length <= 128))
 ' "$file" >/dev/null 2>&1 || {
   echo 'BUILD_INFO_INVALID: malformed JSON or unsupported guest execution' >&2
