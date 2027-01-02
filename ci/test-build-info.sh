@@ -20,6 +20,12 @@ invalid() {
 }
 valid '{"guest_execution":true,"build_mode":"graal-aot"}' compact
 valid '{"build_mode": "graal-jvm", "guest_execution": true}' spaced
+valid '{"build_mode":"aot","guest_execution":"interpreter-no-jit"}' java-aot
+valid '{"build_mode":"jvm","guest_execution":"runtime-selected"}' java-jvm
+valid '{"build_mode":"hybrid","guest_execution":"runtime-selected"}' java-hybrid
+invalid '{"build_mode":"aot","guest_execution":"runtime-selected"}' mode-mismatch
+invalid '{"build_mode":"jvm","guest_execution":"interpreter-no-jit"}' interpreter-mismatch
+invalid '{"build_mode":"aot","guest_execution":"arbitrary"}' unknown-execution
 invalid '{"guest_execution":false,"build_mode":"graal-jvm"}' false
 invalid '{"guest_execution":null,"build_mode":"graal-jvm"}' null
 invalid '{"guest_execution":0,"build_mode":"graal-jvm"}' integer
@@ -37,4 +43,4 @@ invalid '{"guest_execution":false,"guest_\u0065xecution":true,"build_mode":"graa
 invalid '{"guest_\u0065xecution":true,"guest_execution":false,"build_mode":"graal-jvm"}' unicode-duplicate-guest-reversed
 invalid '{"guest_execution":true,"build_mode":"graal-jvm","build_\u006dode":"graal-jvm"}' unicode-duplicate-mode
 invalid '{"guest_execution":true,"build_mode":"graal-jvm","nested":{"guest_\u0065xecution":true}}' unicode-nested-guest
-printf '%s\n' 'BUILD_INFO_NEGATIVE_CASES_PASS (17 invalid cases; source-only)'
+printf '%s\n' 'BUILD_INFO_NEGATIVE_CASES_PASS (20 invalid cases; source-only)'
