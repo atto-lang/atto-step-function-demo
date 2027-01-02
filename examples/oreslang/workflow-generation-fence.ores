@@ -17,7 +17,7 @@ define isolated actor WorkflowGenerationFenceFixture as
         if s.phase == "created"; do
           if s.epoch == 1; do
             s.phase = "active";
-            reply = "activated";
+            set reply <- "activated";
           fi
         fi
       fi
@@ -27,10 +27,10 @@ define isolated actor WorkflowGenerationFenceFixture as
           if s.phase == "active"; do
             s.checkpoint_seq = 1;
             s.phase = "checkpointed";
-            reply = "checkpointed";
+            set reply <- "checkpointed";
           fi
         else
-          reply = "stale-epoch";
+          set reply <- "stale-epoch";
         fi
       fi
 
@@ -42,7 +42,7 @@ define isolated actor WorkflowGenerationFenceFixture as
               // and authenticated lease/fencing capabilities here.
               s.epoch = 2;
               s.phase = "active";
-              reply = "assumed";
+              set reply <- "assumed";
             fi
           fi
         fi
@@ -50,7 +50,7 @@ define isolated actor WorkflowGenerationFenceFixture as
 
       if command == "tenant-a:run-1:e1:finish"; do
         if s.epoch == 2; do
-          reply = "stale-epoch";
+          set reply <- "stale-epoch";
         fi
       fi
 
@@ -59,7 +59,7 @@ define isolated actor WorkflowGenerationFenceFixture as
           if s.phase == "active"; do
             if s.checkpoint_seq == 1; do
               s.phase = "completed";
-              reply = "completed";
+              set reply <- "completed";
             fi
           fi
         fi

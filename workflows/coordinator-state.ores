@@ -19,17 +19,17 @@ define isolated actor WorkflowCoordinator as
       if command == "tenant-a:run-1:complete"; do
         if s.phase == "running"; do
           s.phase = "completed";
-          outcome = "completed";
+          set outcome <- "completed";
         else
-          outcome = "out-of-order";
+          set outcome <- "out-of-order";
         fi
       else
         if command == "tenant-a:run-1:start"; do
           if s.phase == "created"; do
             s.phase = "running";
-            outcome = "started";
+            set outcome <- "started";
           else
-            outcome = "duplicate-start";
+            set outcome <- "duplicate-start";
           fi
         fi
       fi
